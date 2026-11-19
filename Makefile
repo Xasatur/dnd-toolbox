@@ -1,19 +1,15 @@
-# Installiere alle Abhängigkeiten aus requirements.txt
 install:
-	pip install -r requirements.txt
-
-# Führe alle Tests im tests/ aus
+	python -m pip install -r requirements.txt
+	python -m pip install --no-deps -e .
 
 test:
-	PYTHONPATH=. pytest tests
+	python -m pytest tests
 
 format:
-	black .
+	python -m black src
 
 lint:
-	flake8 .
+	python -m flake8 src
 
-# Starte FastAPI-Server
 run:
-	uvicorn src.api.app:app --reload & \
-	streamlit run src/ui/ui.py
+	python run.py
