@@ -1,90 +1,92 @@
 # DM Toolbox
 
-A local-first workspace for Dungeons & Dragons game masters. It combines an encounter tracker, a source-aware monster compendium, a spellbook, and a loot generator. FastAPI exposes the app's domain operations so later tools can connect without depending on the interface.
+A local-first toolkit for Dungeon Masters. It includes an encounter tracker, source-aware monster compendium, spellbook, loot generator, and **BattleVision**, a computer-vision prototype that analyses tabletop screenshots.
 
-## Start locally
+## Quick start
 
-Python 3.10 or newer is required. On Windows PowerShell:
+Requires Python 3.10 or newer. From PowerShell in the project folder:
 
 ```powershell
-cd dnd-toolbox
-py -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m pip install --no-deps -e .
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 python run.py
 ```
 
-Open the interface at <http://localhost:8501>. The API and interactive docs are at <http://localhost:8000> and <http://localhost:8000/docs>.
+Open the app at <http://localhost:8501>. The FastAPI service and interactive API docs are at <http://localhost:8000> and <http://localhost:8000/docs>.
 
-On macOS or Linux, activate the environment with `source .venv/bin/activate`. `python run.py` starts both local services and Ctrl+C stops them.
+On macOS or Linux, activate the environment with `source .venv/bin/activate`. Run `python run.py`; Ctrl+C stops both local services.
 
-## Encounters
+## Features
 
-Create an encounter, add creatures from the compendium or add player characters, then track initiative, turns, rounds, HP, conditions, notes, and action tokens. Creature attacks use a roll button to roll the attack bonus against a selected combatant's AC and roll the imported damage dice on a hit. Tokens are spent by attack buttons or manually and refresh when the round advances. Encounter state is saved in `data/dnd_toolbox.sqlite3` and survives restarts.
+### Encounters
 
-## BattleVision prototype
+Create encounters and add player characters or compendium creatures. Track initiative, turns, rounds, HP, AC, conditions, and notes. Creature attack buttons use imported attack bonuses and damage dice, compare the roll to a selected target's AC, and spend the matching action token. Action, bonus-action, reaction, and legendary-action tokens can also be spent manually; available tokens refresh when initiative wraps into the next round.
 
-Open the **BattleVision** tab, upload an Owlbear Rodeo screenshot, and run the OpenCV circular-token detector. Review its suggestions, correct pixel centres and labels, set the square-grid size/origin, inspect distances and targets in range, then export the result or explicitly sync selected positions to an encounter. Position sync preserves HP, initiative, conditions, and other combat state. Hough detections have no calibrated confidence score; every match and sync remains under DM control.
+Roll results show damage for the DM to apply. The app does not automatically change a target's HP from an attack result.
 
-The detector, spatial calculations, and encounter adapter are under `src/battlevision/`. See [`src/battlevision/README.md`](src/battlevision/README.md) for method details and [`data/battlevision/annotations/README.md`](data/battlevision/annotations/README.md) for the planned academic dataset format. No trained YOLO model, labeled dataset, or evaluation results are included yet.
+Encounters and imported stat blocks persist in `data/dnd_toolbox.sqlite3`. The existing spellbook and loot features remain available in their tabs and API routes.
 
-Creature actions in imported stat blocks are presented as references; the app does not execute imported code. Existing spell, loot, and CLI modules remain available.
+### Monster compendium
 
-## Monster data and imports
+Use **Add monsters** to one-click import Goblin, Orc, Wolf, or Skeleton from the open 2014 System Reference Document (SRD), search the SRD API, or upload a JSON bundle. Imported creatures keep their source, license, and attribution. **Compendium** is the searchable local library.
 
-The compendium accepts JSON bundles. Include source and license metadata with every bundle. Import only material you created, have permission to use, or that is explicitly distributed under the stated license. The app does not scrape books or copy protected material from external APIs.
+Only import material you created, have permission to use, or that is explicitly available under its stated license. The built-in external source serves open SRD content; it does not provide arbitrary book content. The [5e SRD API FAQ](https://docs.dnd5eapi.co/faq) describes the API data source, and imported SRD records include the attribution for [SRD 5.1](https://dnd.wizards.com/resources/systems-reference-document).
 
-```json
-{
-  "source": "Your source title",
-  "license": "Your license or permission reference",
-  "monsters": [
-    {
-      "name": "Example creature",
-      "size": "Medium",
-      "creature_type": "Beast",
-      "alignment": "Unaligned",
-      "armor_class": 13,
-      "hit_points": 22,
-      "speed": "30 ft.",
-      "challenge_rating": "1",
-      "icon": "🐺",
-      "abilities": {"str": 14, "dex": 15, "con": 12, "int": 3, "wis": 12, "cha": 6},
-      "traits": [],
-      "actions": [
-        {"name": "Bite", "description": "Describe the action.", "kind": "action",
-         "attack_bonus": 5, "damage": [{"dice": "1d6+3", "damage_type": "piercing"}]}
-      ],
-      "legendary_actions": []
-    }
-  ]
-}
+Creature actions are stored as data. Uploaded files do not execute code. Attack rolls require structured `attack_bonus` and `damage` fields; prose-only actions remain reference text.
+
+### BattleVision screenshot workflow
+
+1. Open **BattleVision** and upload an Owlbear Rodeo screenshot in PNG or JPEG format (up to 10 MB and 30 megapixels).
+2. Tune the circle-detector settings and analyse the image.
+3. Review the overlay. Correct labels, categories, and pixel centres; uncheck false positives or add missed tokens manually.
+4. Set grid-cell size, grid origin, feet per cell, and a distance rule. Inspect grid coordinates, pairwise distances, and potential targets in range.
+5. Download the reviewed JSON or match detections to combatants in an existing encounter and press **Confirm & sync positions**.
+
+The sync changes only each selected combatant's `map_position`. It preserves HP, initiative, conditions, and other combat state. The screenshot remains in the Streamlit session; it is not saved into the campaign database.
+
+## BattleVision architecture and current limits
+
+```mermaid
+flowchart LR
+    A[Owlbear screenshot] --> B[OpenCV Hough circle detector]
+    B --> C[DM reviews and corrects candidates]
+    C --> D[Grid mapping and distance analysis]
+    D --> E[Reviewed JSON export]
+    D -->|DM confirms entity matches| F[Encounter position adapter]
+    F --> G[Existing encounter API]
+    G --> H[(SQLite campaign state)]
 ```
 
-Use **Add monsters** for one-click imports of common creatures, searches of the open 2014 SRD API, or JSON bundle uploads. SRD imports keep source, license, and attribution metadata. Other source adapters can map permitted content to the same format; combat and encounter state do not depend on where a creature came from. Open **Compendium** to browse saved stat blocks.
+The current detector uses grayscale conversion, Gaussian blur, and the Hough Circle Transform. It proposes circular-token centres and radii; it does not identify monsters from artwork. Hough output has no calibrated confidence score, so confidence is exported as `null`. Category and entity matches require DM review.
 
-The external source is the [5e SRD API](https://docs.dnd5eapi.co/faq); its 2014 endpoint contains SRD material. The [SRD 5.1 attribution and license](https://dnd.wizards.com/resources/systems-reference-document) are included on imported records.
+Grid calibration is manual. Distance rules are selectable: 5e standard (diagonals count as 5 ft), 5-10-5 variant, or Euclidean. Pixel centres map to grid cells using the calibrated origin and cell size. BattleVision does not connect live to Owlbear Rodeo, track movement, infer a grid automatically, or modify HP.
+
+There is no labeled evaluation dataset, trained YOLO model, or benchmark result in this repo yet. See [BattleVision implementation notes](src/battlevision/README.md) and the [annotation guide](data/battlevision/annotations/README.md) for the implemented method, dataset format, and evaluation plan. Do not present demo detections as measured model performance.
 
 ## API overview
 
-- `GET /api/monsters?q=...` — search the compendium
+FastAPI provides the app's local integration boundary:
+
+- `GET /api/monsters?q=...` — search the local compendium
 - `POST /api/monsters/import` — import a validated JSON bundle
-- `GET /api/sources/srd/monsters?q=...` and `POST /api/sources/srd/monsters/{slug}` — search and import open 2014 SRD creatures (internet required)
-- `GET /api/encounters` and `POST /api/encounters` — list and create encounters
+- `GET /api/sources/srd/monsters?q=...` — search the open 2014 SRD (internet required)
+- `POST /api/sources/srd/monsters/{slug}` — import one SRD creature
+- `GET /api/encounters`, `POST /api/encounters` — list and create encounters
 - `POST /api/encounters/{id}/participants` — add a player or creature
-- `PATCH /api/encounters/{id}/participants/{participant_id}` — update HP, initiative, conditions, notes, or a confirmed `map_position`
-- `POST /api/encounters/{id}/participants/{participant_id}/roll` — roll a stat-block action and spend its matching token
-- `POST /api/encounters/{id}/participants/{participant_id}/resources/{resource}` — manually spend an action token
-- `POST /api/encounters/{id}/next-turn` — advance initiative; increment the round at the end
-- `GET /spells` and `GET /loot` — existing spell and loot features
+- `PATCH /api/encounters/{id}/participants/{participant_id}` — update combat fields or a confirmed `map_position`
+- `POST /api/encounters/{id}/participants/{participant_id}/roll` — roll a structured monster action and spend its token
+- `POST /api/encounters/{id}/participants/{participant_id}/resources/{resource}` — manually spend a token
+- `POST /api/encounters/{id}/next-turn` — advance initiative and refresh resources at a round boundary
+- `GET /spells`, `GET /loot` — spellbook and loot endpoints
 
-The local API is intended for trusted local use. It does not include user accounts or remote access controls.
+The local API has no user accounts or remote-access controls. By default, `run.py` binds it to `127.0.0.1`.
 
-## Configuration and data
+## Configuration and stored data
 
-`.env` is local and ignored by Git. Copy `.env.example` to create it. Available settings:
+Copy `.env.example` to `.env` if you do not already have a local environment file. `.env`, `.venv`, Python caches, and the SQLite campaign database are excluded from Git.
 
 ```dotenv
 LOOT_FILE=data/loot.json
@@ -95,7 +97,7 @@ TOOLBOX_UI_PORT=8501
 TOOLBOX_API_URL=http://127.0.0.1:8000
 ```
 
-The SQLite database stores imported monsters and encounter state. Back up `data/dnd_toolbox.sqlite3` to preserve your local campaign data.
+Back up `data/dnd_toolbox.sqlite3` to preserve imported stat blocks and encounters. Uploaded BattleVision screenshots and detector settings are session-local; export the reviewed JSON if you want to keep an analysis.
 
 ## Docker
 
@@ -104,12 +106,14 @@ docker build -t dm-toolbox .
 docker run --rm -p 8000:8000 -p 8501:8501 -v dm-toolbox-data:/app/data dm-toolbox
 ```
 
-The named volume keeps the local database across container restarts.
+The named volume preserves SQLite data when the container is restarted.
 
-## Development commands
+## Development
 
 ```bash
 python -m pytest tests
-python -m black src
+python -m black src tests
 python -m flake8 src
 ```
+
+Focused BattleVision checks: `python -m pytest tests/test_battlevision.py`.
