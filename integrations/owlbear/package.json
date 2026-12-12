@@ -1,0 +1,16 @@
+{
+  "name": "dm-toolbox-owlbear",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build && vite --host 127.0.0.1 --configLoader runner",
+    "build": "vite build --config vite.lib.config.js --configLoader runner"
+  },
+  "dependencies": {
+    "@owlbear-rodeo/sdk": "^3.1.0"
+  },
+  "devDependencies": {
+    "vite": "^6.4.1"
+  }
+}

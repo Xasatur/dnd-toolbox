@@ -56,6 +56,23 @@ def get_monster(slug: str) -> dict[str, Any]:
     }
     abilities = {short: raw[key] for key, short in ability_names.items() if key in raw}
 
+    def recharge_rolls(entry: dict[str, Any], description: str) -> list[int]:
+        usage = entry.get("usage") or {}
+        if isinstance(usage, dict) and usage.get("type") == "recharge":
+            minimum = int(usage.get("min_value", 5))
+            if 1 <= minimum <= 6:
+                return list(range(minimum, 7))
+        match = re.search(
+            r"\brecharge\s*\(?\s*([1-6])(?:\s*[-–]\s*([1-6]))?",
+            f"{entry.get('name', '')} {description}",
+            re.IGNORECASE,
+        )
+        if not match:
+            return []
+        first = int(match.group(1))
+        last = int(match.group(2) or first)
+        return list(range(first, last + 1))
+
     def actions(entries: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
         normalized = []
         for entry in entries or []:
@@ -75,16 +92,16 @@ def get_monster(slug: str) -> dict[str, Any]:
                 for item in (entry.get("damage") or [])
                 if item.get("damage_dice")
             ]
-            normalized.append(
-                {
-                    "name": entry["name"],
-                    "description": description,
-                    "kind": action_kind,
-                    "attack_bonus": entry.get("attack_bonus"),
-                    "damage": damage,
-                    "cost": entry.get("cost", 1),
-                }
-            )
+            normalized_action = {
+                "name": entry["name"],
+                "description": description,
+                "kind": action_kind,
+                "attack_bonus": entry.get("attack_bonus"),
+                "damage": damage,
+                "cost": entry.get("cost", 1),
+                "recharge_on": recharge_rolls(entry, description),
+            }
+            normalized.append(normalized_action)
         return normalized
 
     return {
@@ -99,6 +116,11 @@ def get_monster(slug: str) -> dict[str, Any]:
         "source": SOURCE,
         "license": LICENSE,
         "attribution": ATTRIBUTION,
+        "image_url": (
+            f"https://www.dnd5eapi.co{raw['image']}"
+            if raw.get("image", "").startswith("/api/images/")
+            else None
+        ),
         "icon": "🐉",
         "abilities": abilities,
         "traits": actions(raw.get("special_abilities", []), "trait"),

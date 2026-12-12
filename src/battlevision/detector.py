@@ -89,8 +89,8 @@ def load_screenshot(
         ) from error
     if width < 64 or height < 64:
         raise ValueError("Screenshot dimensions must be at least 64 by 64 pixels")
-    if width * height > 30_000_000:
-        raise ValueError("Screenshot is too large to process (maximum 30 megapixels)")
+    if width * height > 50_000_000:
+        raise ValueError("Screenshot is too large to process (maximum 50 megapixels)")
     encoded = np.frombuffer(contents, dtype=np.uint8)
     image = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
     if image is None:

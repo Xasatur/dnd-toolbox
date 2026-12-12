@@ -23,19 +23,23 @@ On macOS or Linux, activate the environment with `source .venv/bin/activate`. Ru
 
 ### Encounters
 
-Create encounters and add player characters or compendium creatures. Track initiative, turns, rounds, HP, AC, conditions, and notes. Creature attack buttons use imported attack bonuses and damage dice, compare the roll to a selected target's AC, and spend the matching action token. Action, bonus-action, reaction, and legendary-action tokens can also be spent manually; available tokens refresh when initiative wraps into the next round.
+Create encounters and add player characters or compendium creatures. Track initiative, rounds, HP, AC, conditions, and notes. Creature attack buttons use imported attack bonuses and damage dice, compare the roll to a selected target's AC, and spend the matching action token. Action, bonus-action, reaction, and legendary-action tokens can also be spent manually; the **Next round** button refreshes available tokens and returns initiative to the top of the order.
 
-Roll results show damage for the DM to apply. The app does not automatically change a target's HP from an attack result.
+Roll results appear beneath the action button used and show damage for the DM to apply. The app does not automatically change a target's HP from an attack result.
+
+Combatants can edit their name, initiative, AC, current HP, and maximum HP. The initiative list and sidebar links put the highest initiative first. Rechargeable actions use a ready/cooling-down token; after an action is used, the app rolls its configured d6 recharge threshold whenever the encounter enters a new round.
+
+Add identical monsters together with **Swarm count** to keep the initiative list compact. The swarm takes one turn; each member has an individual HP tab, and group attack or Multiattack rolls once for each living member while spending their action tokens. Roll results remain separated by creature.
 
 Encounters and imported stat blocks persist in `data/dnd_toolbox.sqlite3`. The existing spellbook and loot features remain available in their tabs and API routes.
 
 ### Monster compendium
 
-Use **Add monsters** to one-click import Goblin, Orc, Wolf, or Skeleton from the open 2014 System Reference Document (SRD), search the SRD API, or upload a JSON bundle. Imported creatures keep their source, license, and attribution. **Compendium** is the searchable local library.
+Use **Add monsters** to one-click import Goblin, Orc, Wolf, or Skeleton from the open 2014 System Reference Document (SRD), search the SRD API, create a basic homebrew stat block, or import one or more complete stat blocks from JSON. SRD portraits use the source image URL when it provides one. Homebrew portraits can be uploaded from the create form or attached to an existing creature in **Compendium**. Uploaded art is stored under the ignored local `data/monster_images/` directory. The homebrew form supports ability scores, a trait, and a structured action with an optional attack bonus and damage dice, so the action works with the encounter roller. JSON import supports multiple actions, reactions, legendary actions, traits, and creatures; the app includes a sample schema beside the importer. Imported creatures keep their source, license, and attribution. **Compendium** is the searchable local library.
 
 Only import material you created, have permission to use, or that is explicitly available under its stated license. The built-in external source serves open SRD content; it does not provide arbitrary book content. The [5e SRD API FAQ](https://docs.dnd5eapi.co/faq) describes the API data source, and imported SRD records include the attribution for [SRD 5.1](https://dnd.wizards.com/resources/systems-reference-document).
 
-Creature actions are stored as data. Uploaded files do not execute code. Attack rolls require structured `attack_bonus` and `damage` fields; prose-only actions remain reference text.
+Creature actions are stored as data. Uploaded files do not execute code. Attack rolls require structured `attack_bonus` and `damage` fields; prose-only actions remain reference text. A Multiattack can define its component attacks with a `multiattack` list of `{ "action": "Bite", "count": 2 }` entries. The app rolls each component separately and spends the parent Action token once.
 
 ### BattleVision screenshot workflow
 
@@ -62,7 +66,7 @@ flowchart LR
 
 The current detector uses grayscale conversion, Gaussian blur, and the Hough Circle Transform. It proposes circular-token centres and radii; it does not identify monsters from artwork. Hough output has no calibrated confidence score, so confidence is exported as `null`. Category and entity matches require DM review.
 
-Grid calibration is manual. Distance rules are selectable: 5e standard (diagonals count as 5 ft), 5-10-5 variant, or Euclidean. Pixel centres map to grid cells using the calibrated origin and cell size. BattleVision does not connect live to Owlbear Rodeo, track movement, infer a grid automatically, or modify HP.
+The screenshot workflow still requires manual grid calibration. Distance rules are selectable: 5e standard (diagonals count as 5 ft), 5-10-5 variant, or Euclidean. For Owlbear Rodeo scenes, an early local extension now reads square-grid token positions directly; see [Owlbear sync setup](integrations/owlbear/README.md). The extension requires an explicit DM sync and does not track movement continuously or modify HP.
 
 There is no labeled evaluation dataset, trained YOLO model, or benchmark result in this repo yet. See [BattleVision implementation notes](src/battlevision/README.md) and the [annotation guide](data/battlevision/annotations/README.md) for the implemented method, dataset format, and evaluation plan. Do not present demo detections as measured model performance.
 
@@ -76,10 +80,13 @@ FastAPI provides the app's local integration boundary:
 - `POST /api/sources/srd/monsters/{slug}` — import one SRD creature
 - `GET /api/encounters`, `POST /api/encounters` — list and create encounters
 - `POST /api/encounters/{id}/participants` — add a player or creature
+- `PATCH /api/encounters/{id}/participants/{participant_id}/swarm-members/{member_index}` — update an individual swarm member’s HP
 - `PATCH /api/encounters/{id}/participants/{participant_id}` — update combat fields or a confirmed `map_position`
 - `POST /api/encounters/{id}/participants/{participant_id}/roll` — roll a structured monster action and spend its token
 - `POST /api/encounters/{id}/participants/{participant_id}/resources/{resource}` — manually spend a token
-- `POST /api/encounters/{id}/next-turn` — advance initiative and refresh resources at a round boundary
+- `POST /api/encounters/{id}/next-round` — start the next round, refresh resources, and return to highest initiative
+- `POST /api/encounters/{id}/next-turn` — advance one initiative turn (legacy endpoint)
+- Owlbear extension browser access is limited by `TOOLBOX_CORS_ORIGINS` (localhost development origins by default)
 - `GET /spells`, `GET /loot` — spellbook and loot endpoints
 
 The local API has no user accounts or remote-access controls. By default, `run.py` binds it to `127.0.0.1`.
@@ -95,7 +102,10 @@ TOOLBOX_API_HOST=127.0.0.1
 TOOLBOX_API_PORT=8000
 TOOLBOX_UI_PORT=8501
 TOOLBOX_API_URL=http://127.0.0.1:8000
+TOOLBOX_CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
+
+`TOOLBOX_CORS_ORIGINS` controls which browser origins may call the local API. Its default supports the local Owlbear extension development server.
 
 Back up `data/dnd_toolbox.sqlite3` to preserve imported stat blocks and encounters. Uploaded BattleVision screenshots and detector settings are session-local; export the reviewed JSON if you want to keep an analysis.
 

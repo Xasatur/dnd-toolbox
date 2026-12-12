@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#10151c" />
+    <link rel="stylesheet" href="/style.css" />
+    <title>DM Toolbox · Owlbear Sync</title>
+  </head>
+  <body>
+    <main class="app">
+      <header>
+        <div class="eyebrow">DM TOOLBOX</div>
+        <h1>Owlbear sync</h1>
+        <p id="scene-status" class="muted">Connecting to Owlbear Rodeo…</p>
+      </header>
+
+      <section class="panel">
+        <label for="api-url">Toolbox API</label>
+        <div class="inline">
+          <input id="api-url" type="url" value="http://127.0.0.1:8000" />
+          <button id="connect" class="secondary">Connect</button>
+        </div>
+        <p class="hint">The toolbox must be running on this computer.</p>
+      </section>
+
+      <section class="panel">
+        <h2>BattleVision map</h2>
+        <p class="muted">Use Owlbear's map grid and token positions; no screenshot measurements needed.</p>
+        <label for="map-image">Map image</label>
+        <select id="map-image" disabled>
+          <option value="">Open a scene with a map image</option>
+        </select>
+        <button id="send-map" class="secondary" disabled>Send map to BattleVision</button>
+      </section>
+
+      <section class="panel">
+        <div class="section-title">
+          <div>
+            <h2>Encounter</h2>
+            <p id="grid-status" class="muted">Waiting for an open scene.</p>
+          </div>
+          <button id="refresh" class="secondary" aria-label="Refresh scene and encounters">↻</button>
+        </div>
+        <label for="encounter">Send positions to</label>
+        <select id="encounter" disabled>
+          <option value="">Connect to the toolbox first</option>
+        </select>
+      </section>
+
+      <section class="panel">
+        <div class="section-title">
+          <div>
+            <h2>Match Owlbear tokens</h2>
+            <p class="muted">Names are matched automatically when they are the same.</p>
+          </div>
+        </div>
+        <div id="tokens" class="token-list"><p class="muted">No tokens scanned yet.</p></div>
+        <button id="sync" class="primary" disabled>Sync selected positions</button>
+      </section>
+
+      <div id="message" class="message" role="status" aria-live="polite"></div>
+      <footer>Map data sends only when you press the button. Position sync is still manual. HP and combat resources are untouched. <span>Extension v0.2.1</span></footer>
+    </main>
+    <script src="/bootstrap.js?v=0.2.1"></script>
+    <script src="/generated/app.js?v=0.2.1" onload="window.__toolboxOwlbearFileLoaded=true" onerror="window.__toolboxOwlbearFileLoaded=false;document.querySelector('#message').textContent='The extension app file failed to load from localhost:5173.';document.querySelector('#message').className='message error'"></script>
+  </body>
+</html>
