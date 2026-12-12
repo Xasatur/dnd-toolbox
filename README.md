@@ -70,6 +70,10 @@ The screenshot workflow still requires manual grid calibration. Distance rules a
 
 There is no labeled evaluation dataset, trained YOLO model, or benchmark result in this repo yet. See [BattleVision implementation notes](src/battlevision/README.md) and the [annotation guide](data/battlevision/annotations/README.md) for the implemented method, dataset format, and evaluation plan. Do not present demo detections as measured model performance.
 
+## Standalone BattleVision demos
+
+The presentation demos and their sample images are in [`demos/battlevision`](demos/battlevision/README.md). Run the synthetic, repeatable demonstration with `python demos/battlevision/demo.py`; run the interactive Owlbear screenshot viewer with `python demos/battlevision/owlbear_demo.py`. Both use the project's virtual environment and operate independently of the running toolbox. Their assumptions and limitations are documented with the demos.
+
 ## API overview
 
 FastAPI provides the app's local integration boundary:
