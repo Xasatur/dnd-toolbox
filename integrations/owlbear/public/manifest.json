@@ -1,8 +1,8 @@
 {
   "name": "DM Toolbox Sync",
-  "version": "0.2.1",
+  "version": "0.5.1",
   "manifest_version": 1,
-  "description": "Send Owlbear map, grid, token positions, and wall lines to the local DM Toolbox.",
+  "description": "Send Owlbear map state to DM Toolbox for DM-confirmed obstacle and range suggestions.",
   "author": "DM Toolbox",
   "action": {
     "title": "DM Toolbox Sync",

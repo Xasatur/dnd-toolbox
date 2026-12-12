@@ -15,40 +15,75 @@
         <p id="scene-status" class="muted">Connecting to Owlbear Rodeo…</p>
       </header>
 
-      <section class="panel">
+      <section class="panel setup-panel">
+        <div class="section-title">
+          <div>
+            <h2>Start map analysis</h2>
+            <p class="muted">Connect, send the Owlbear map, and find possible blockers in one step.</p>
+          </div>
+          <span class="step-badge">1</span>
+        </div>
         <label for="api-url">Toolbox API</label>
         <div class="inline">
           <input id="api-url" type="url" value="http://127.0.0.1:8000" />
-          <button id="connect" class="secondary">Connect</button>
         </div>
-        <p class="hint">The toolbox must be running on this computer.</p>
+        <div id="map-picker" hidden>
+          <label for="map-image">Choose a map</label>
+          <select id="map-image" disabled>
+            <option value="">Open a scene with a map image</option>
+          </select>
+        </div>
+        <button id="connect" class="primary start-button">Connect, upload map and suggest blockers</button>
+        <p class="hint">A single map is selected automatically. With multiple maps, choose one above. The toolbox must be running on this computer.</p>
       </section>
 
-      <section class="panel">
-        <h2>BattleVision map</h2>
-        <p class="muted">Use Owlbear's map grid and token positions; no screenshot measurements needed.</p>
-        <label for="map-image">Map image</label>
-        <select id="map-image" disabled>
-          <option value="">Open a scene with a map image</option>
-        </select>
-        <button id="send-map" class="secondary" disabled>Send map to BattleVision</button>
-      </section>
-
-      <section class="panel">
+      <section id="obstacle-panel" class="panel" hidden>
         <div class="section-title">
           <div>
-            <h2>Encounter</h2>
+            <h2>Review possible blockers</h2>
+            <p class="muted">Textured map cells are suggestions. Confirm only true blockers.</p>
+          </div>
+          <span class="step-badge">2</span>
+        </div>
+        <button id="analyze-obstacles" class="secondary">Suggest possible blockers</button>
+        <button id="preview-suggestions" class="secondary" disabled>Preview suggestions on map</button>
+        <button id="select-all-obstacles" class="secondary" disabled>Select all candidates</button>
+        <div id="obstacle-suggestions" class="suggestion-list"><p class="muted">Send a map to begin.</p></div>
+        <button id="confirm-obstacles" class="primary" disabled>Confirm checked blockers</button>
+        <button id="hide-overlay" class="secondary">Hide toolbox overlay</button>
+      </section>
+
+      <section id="tactics-panel" class="panel" hidden>
+        <div class="section-title">
+          <div>
+            <h2>Check targets</h2>
+            <p class="muted">Choose an attacker. Green means in range with clear sight; red means blocked or too far.</p>
+          </div>
+          <span class="step-badge">3</span>
+        </div>
+        <label for="tactics-source">Check from</label>
+        <select id="tactics-source"></select>
+        <label>Targets to check</label>
+        <div id="tactics-targets" class="target-list"><p class="muted">No other tokens found.</p></div>
+        <label for="tactics-range">Range (ft)</label>
+        <input id="tactics-range" type="number" min="0" max="1000" step="5" value="30" />
+        <div id="tactics-results" class="tactics-results"><p class="muted">Send a map to begin.</p></div>
+        <button id="show-tactics" class="secondary" disabled>Show target rings on map</button>
+      </section>
+
+      <details class="panel advanced-panel">
+        <summary>Optional: sync token positions to a combat encounter</summary>
+        <div class="section-title">
+          <div>
+            <h2>Encounter position sync</h2>
             <p id="grid-status" class="muted">Waiting for an open scene.</p>
           </div>
-          <button id="refresh" class="secondary" aria-label="Refresh scene and encounters">↻</button>
+          <button id="refresh" class="secondary" aria-label="Refresh scene and encounters">Refresh</button>
         </div>
         <label for="encounter">Send positions to</label>
         <select id="encounter" disabled>
-          <option value="">Connect to the toolbox first</option>
+          <option value="">Connect to the Toolbox first</option>
         </select>
-      </section>
-
-      <section class="panel">
         <div class="section-title">
           <div>
             <h2>Match Owlbear tokens</h2>
@@ -57,12 +92,12 @@
         </div>
         <div id="tokens" class="token-list"><p class="muted">No tokens scanned yet.</p></div>
         <button id="sync" class="primary" disabled>Sync selected positions</button>
-      </section>
+      </details>
 
       <div id="message" class="message" role="status" aria-live="polite"></div>
-      <footer>Map data sends only when you press the button. Position sync is still manual. HP and combat resources are untouched. <span>Extension v0.2.1</span></footer>
+      <footer>The map is processed when you press Start. Overlays are private to you and advisory. <span>Extension v0.5.1</span></footer>
     </main>
-    <script src="/bootstrap.js?v=0.2.1"></script>
-    <script src="/generated/app.js?v=0.2.1" onload="window.__toolboxOwlbearFileLoaded=true" onerror="window.__toolboxOwlbearFileLoaded=false;document.querySelector('#message').textContent='The extension app file failed to load from localhost:5173.';document.querySelector('#message').className='message error'"></script>
+    <script src="/bootstrap.js?v=0.5.1"></script>
+    <script src="/generated/app.js?v=0.5.1" onload="window.__toolboxOwlbearFileLoaded=true" onerror="window.__toolboxOwlbearFileLoaded=false;document.querySelector('#message').textContent='The extension app file failed to load from localhost:5173.';document.querySelector('#message').className='message error'"></script>
   </body>
 </html>

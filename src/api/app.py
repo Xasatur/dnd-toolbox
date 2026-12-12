@@ -7,6 +7,7 @@ import sqlite3
 import random
 import re
 import os
+import base64
 from io import BytesIO
 from pathlib import Path
 from typing import Annotated, Any
@@ -31,6 +32,9 @@ from src.core.srd import (
     get_monster as get_srd_monster,
     search_monsters as search_srd_monsters,
 )
+from src.battlevision.detector import load_screenshot
+from src.battlevision.models import GridCalibration
+from src.battlevision.terrain import analyze_terrain, suggested_blocked_cells
 
 app = FastAPI(
     title="DM Toolbox API",
@@ -81,6 +85,7 @@ class OwlbearWallSnapshot(BaseModel):
 
 class OwlbearSceneSnapshot(BaseModel):
     scene_name: str = Field(default="Owlbear scene", max_length=160)
+    map_id: str = Field(default="", max_length=160)
     image_name: str = Field(default="Owlbear map", max_length=160)
     image_base64: str = Field(min_length=1, max_length=15_000_000)
     image_grid_dpi: float = Field(gt=0, le=10000)
@@ -96,6 +101,16 @@ class OwlbearSceneSnapshot(BaseModel):
 class OwlbearScenePositions(BaseModel):
     tokens: list[OwlbearTokenSnapshot] = Field(default_factory=list, max_length=300)
     walls: list[OwlbearWallSnapshot] | None = Field(default=None, max_length=5000)
+
+
+class OwlbearGridCell(BaseModel):
+    x: int = Field(ge=-100000, le=100000)
+    y: int = Field(ge=-100000, le=100000)
+
+
+class OwlbearObstacleReview(BaseModel):
+    snapshot_id: str = Field(min_length=1, max_length=80)
+    cells: list[OwlbearGridCell] = Field(default_factory=list, max_length=40)
 
 
 class Damage(BaseModel):
@@ -402,9 +417,12 @@ def receive_owlbear_scene(snapshot: OwlbearSceneSnapshot) -> dict[str, Any]:
     _owlbear_scene_snapshot = snapshot.model_dump()
     _owlbear_scene_snapshot["snapshot_id"] = uuid.uuid4().hex
     _owlbear_scene_snapshot["positions_version"] = 0
+    _owlbear_scene_snapshot["obstruction_suggestions"] = []
+    _owlbear_scene_snapshot["confirmed_obstacles"] = []
     return {
         "ok": True,
         "scene_name": snapshot.scene_name,
+        "snapshot_id": _owlbear_scene_snapshot["snapshot_id"],
         "tokens": len(snapshot.tokens),
         "walls": len(snapshot.walls),
     }
@@ -425,6 +443,78 @@ def get_owlbear_scene_image() -> dict[str, str]:
     return {
         "snapshot_id": _owlbear_scene_snapshot["snapshot_id"],
         "image_base64": _owlbear_scene_snapshot["image_base64"],
+    }
+
+
+@app.post("/api/battlevision/owlbear-scene/obstacles/suggest")
+def suggest_owlbear_obstacles() -> dict[str, Any]:
+    """Analyze the active map once and return a short, reviewable candidate list."""
+    if _owlbear_scene_snapshot is None:
+        raise HTTPException(404, "Send an Owlbear map to BattleVision first")
+    try:
+        image_bytes = base64.b64decode(
+            _owlbear_scene_snapshot["image_base64"], validate=True
+        )
+        image = load_screenshot(
+            image_bytes, _owlbear_scene_snapshot.get("image_name", "map.jpg")
+        )
+        grid = GridCalibration(
+            cell_size_pixels=float(_owlbear_scene_snapshot["image_grid_dpi"]),
+            origin_x=float(_owlbear_scene_snapshot["image_grid_offset_x"]),
+            origin_y=float(_owlbear_scene_snapshot["image_grid_offset_y"]),
+            feet_per_cell=float(_owlbear_scene_snapshot["feet_per_cell"]),
+        )
+        cells, _palette = analyze_terrain(image, grid, cluster_count=4)
+        suggested, threshold = suggested_blocked_cells(cells)
+    except (ValueError, KeyError, TypeError) as error:
+        raise HTTPException(422, f"Could not analyze map obstacles: {error}") from error
+
+    occupied = {
+        (int(token["grid_x"]), int(token["grid_y"]))
+        for token in _owlbear_scene_snapshot["tokens"]
+    }
+    by_position = {(cell["x"], cell["y"]): cell for cell in cells}
+    candidates = [
+        {
+            "x": x,
+            "y": y,
+            "edge_density": by_position[(x, y)]["edge_density"],
+        }
+        for x, y in suggested
+        if (x, y) not in occupied
+    ]
+    candidates.sort(key=lambda cell: (-cell["edge_density"], cell["y"], cell["x"]))
+    candidates = candidates[:40]
+    _owlbear_scene_snapshot["obstruction_suggestions"] = candidates
+    return {
+        "snapshot_id": _owlbear_scene_snapshot["snapshot_id"],
+        "suggestions": candidates,
+        "threshold": threshold,
+        "candidate_limit": 40,
+        "confirmed_obstacles": _owlbear_scene_snapshot["confirmed_obstacles"],
+    }
+
+
+@app.patch("/api/battlevision/owlbear-scene/obstacles")
+def confirm_owlbear_obstacles(review: OwlbearObstacleReview) -> dict[str, Any]:
+    """Keep DM-confirmed obstruction cells with the current in-memory map snapshot."""
+    if _owlbear_scene_snapshot is None:
+        raise HTTPException(404, "Send an Owlbear map to BattleVision first")
+    if review.snapshot_id != _owlbear_scene_snapshot["snapshot_id"]:
+        raise HTTPException(409, "The active Owlbear map changed; analyze it again")
+    suggested = {
+        (int(cell["x"]), int(cell["y"]))
+        for cell in _owlbear_scene_snapshot.get("obstruction_suggestions", [])
+    }
+    confirmed = {(cell.x, cell.y) for cell in review.cells}
+    if not confirmed.issubset(suggested):
+        raise HTTPException(422, "Only cells from the current suggestions can be confirmed")
+    _owlbear_scene_snapshot["confirmed_obstacles"] = [
+        {"x": x, "y": y} for x, y in sorted(confirmed, key=lambda cell: (cell[1], cell[0]))
+    ]
+    return {
+        "ok": True,
+        "confirmed_obstacles": _owlbear_scene_snapshot["confirmed_obstacles"],
     }
 
 

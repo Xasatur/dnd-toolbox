@@ -43,7 +43,7 @@ Creature actions are stored as data. Uploaded files do not execute code. Attack 
 
 ### BattleVision screenshot workflow
 
-1. Open **BattleVision** and upload an Owlbear Rodeo screenshot in PNG or JPEG format (up to 10 MB and 30 megapixels).
+1. Open **BattleVision** and upload an Owlbear Rodeo screenshot in PNG or JPEG format (up to 10 MB and 50 megapixels).
 2. Tune the circle-detector settings and analyse the image.
 3. Review the overlay. Correct labels, categories, and pixel centres; uncheck false positives or add missed tokens manually.
 4. Set grid-cell size, grid origin, feet per cell, and a distance rule. Inspect grid coordinates, pairwise distances, and potential targets in range.
@@ -52,6 +52,8 @@ Creature actions are stored as data. Uploaded files do not execute code. Attack 
 The sync changes only each selected combatant's `map_position`. It preserves HP, initiative, conditions, and other combat state. The screenshot remains in the Streamlit session; it is not saved into the campaign database.
 
 ## BattleVision architecture and current limits
+
+For the Owlbear Rodeo workflow, see the [BattleVision setup guide for testers (German)](docs/battlevision/README.md) and the [technical explanation of libraries, algorithms, and data flow (German)](docs/battlevision/TECHNICAL_OVERVIEW.md). The [extension developer notes](integrations/owlbear/README.md) cover local development and API details.
 
 ```mermaid
 flowchart LR
@@ -66,7 +68,7 @@ flowchart LR
 
 The current detector uses grayscale conversion, Gaussian blur, and the Hough Circle Transform. It proposes circular-token centres and radii; it does not identify monsters from artwork. Hough output has no calibrated confidence score, so confidence is exported as `null`. Category and entity matches require DM review.
 
-The screenshot workflow still requires manual grid calibration. Distance rules are selectable: 5e standard (diagonals count as 5 ft), 5-10-5 variant, or Euclidean. For Owlbear Rodeo scenes, an early local extension now reads square-grid token positions directly; see [Owlbear sync setup](integrations/owlbear/README.md). The extension requires an explicit DM sync and does not track movement continuously or modify HP.
+The screenshot workflow still requires manual grid calibration. Distance rules are selectable: 5e standard (diagonals count as 5 ft), 5-10-5 variant, or Euclidean. For Owlbear Rodeo scenes, the local extension reads square-grid tokens and follows their positions while its popover is open. It can suggest visually busy cells, lets the DM confirm blockers, and draws private range/line-of-sight hints; explicit position sync to an encounter remains manual. HP, conditions, and combat resources are not changed. See [Owlbear sync setup](integrations/owlbear/README.md).
 
 There is no labeled evaluation dataset, trained YOLO model, or benchmark result in this repo yet. See [BattleVision implementation notes](src/battlevision/README.md) and the [annotation guide](data/battlevision/annotations/README.md) for the implemented method, dataset format, and evaluation plan. Do not present demo detections as measured model performance.
 
