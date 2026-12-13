@@ -12,3 +12,7 @@ dist/
 integrations/owlbear/public/generated/
 data/*.sqlite3
 data/monster_images/
+
+# Local presentation rehearsal notes
+/docs/presentation/BattleVision_Speaker_Script.md
+/docs/presentation/BattleVision_QA.md
