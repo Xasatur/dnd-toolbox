@@ -10,6 +10,7 @@ build/
 node_modules/
 dist/
 integrations/owlbear/public/generated/
+.battlevision-control/
 data/*.sqlite3
 data/monster_images/
 

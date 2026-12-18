@@ -15,7 +15,9 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 python run.py
 ```
 
-Open the app at <http://localhost:8501>. The FastAPI service and interactive API docs are at <http://localhost:8000> and <http://localhost:8000/docs>.
+With the sample configuration, open the app at <http://localhost:8501>; the API and its docs are at <http://localhost:8000> and <http://localhost:8000/docs>. This computer's local `.env` uses UI port 8502 and API port 8000.
+
+On this computer, the local `.env` uses ports 8502 (toolbox UI) and 8001 (API). To start both plus the Owlbear extension together on Windows, use the **BattleVision** desktop toggle. It starts or stops the three local services and shows their URLs. The extension manifest is `http://127.0.0.1:5173/manifest.json`. `Start-BattleVision.bat` is also available to open visible service terminals for troubleshooting.
 
 On macOS or Linux, activate the environment with `source .venv/bin/activate`. Run `python run.py`; Ctrl+C stops both local services.
 
